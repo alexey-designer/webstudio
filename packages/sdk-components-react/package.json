@@ -83,6 +83,7 @@
     "await-interaction-response": "^0.0.2",
     "colord": "^2.9.3",
     "decode-named-character-reference": "1.0.2",
+    "fuse.js": "7.1.0",
     "github-slugger": "2.0.0",
     "hast-util-to-html": "9.0.5",
     "hast-util-to-jsx-runtime": "^2.3.6",

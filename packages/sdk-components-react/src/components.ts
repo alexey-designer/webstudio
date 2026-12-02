@@ -47,4 +47,5 @@ export { HeadLink } from "./head-link";
 export { HeadMeta } from "./head-meta";
 export { HeadTitle } from "./head-title";
 export { JsonLd } from "./json-ld";
+export { Search } from "./search";
 export { Video } from "./video";

@@ -6,6 +6,7 @@ import { GLOBAL_CONFIG_FILE } from "./config";
 import { createFileIfNotExists } from "./fs-utils";
 import { link, linkOptions } from "./commands/link";
 import { sync, syncOptions } from "./commands/sync";
+import { githubPublish, githubPublishOptions } from "./commands/github-publish";
 import { importOptions, importProject } from "./commands/import";
 import { build, buildOptions } from "./commands/build";
 import { man, manOptions } from "./commands/man";
@@ -192,6 +193,12 @@ export const registerCommands = (cmd: CommonYargsArgv) => {
   cmd.command(["sync"], "Sync your project", syncOptions, async (options) => {
     await sync(options);
   });
+  cmd.command(
+    ["github-publish"],
+    "Push the project produced by webstudio sync and webstudio build to TARGET_GITHUB_REPO",
+    githubPublishOptions,
+    githubPublish
+  );
   cmd.command(
     ["import"],
     "Import the synced project bundle into another project",

@@ -31,6 +31,12 @@ import { updateAssetContent } from "../assets/update-asset-content";
 import { CollectionEntryFields } from "./collection-entry-fields";
 import { replaceMdxFrontmatter } from "@webstudio-is/content-engine/mdx";
 import { collectionEntryCanvasUnavailableMessage } from "./collection-entry-navigation";
+import {
+  applyGeneratedCmsFields,
+  readMarkdownBody,
+  replaceMarkdownBody,
+} from "./cms-generate";
+import { fetch } from "~/shared/fetch.client";
 
 export const CollectionEntrySettingsDialog = ({
   asset,
@@ -61,6 +67,9 @@ export const CollectionEntrySettingsDialog = ({
   const [closing, setClosing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [discard, setDiscard] = useState(false);
+  const [bodyOverride, setBodyOverride] = useState<string>();
+  const [reviewingGeneration, setReviewingGeneration] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
   const savingRef = useRef(false);
@@ -84,6 +93,8 @@ export const CollectionEntrySettingsDialog = ({
         if (!cancelled) {
           setLoaded({ asset, source, properties });
           setValues(properties);
+          setBodyOverride(undefined);
+          setReviewingGeneration(false);
           setError(undefined);
         }
       } catch (error) {
@@ -101,9 +112,10 @@ export const CollectionEntrySettingsDialog = ({
     };
   }, [asset, readSource, attempt]);
 
-  const draft = JSON.stringify(values);
+  const draft = JSON.stringify({ values, body: bodyOverride ?? null });
   const dirty =
-    loaded !== undefined && draft !== JSON.stringify(loaded.properties);
+    loaded !== undefined &&
+    draft !== JSON.stringify({ values: loaded.properties, body: null });
   useEffect(() => {
     if (loaded !== undefined && !focused.current) {
       formRef.current
@@ -141,7 +153,10 @@ export const CollectionEntrySettingsDialog = ({
     attemptedDraft.current = draft;
     try {
       const source = await replaceMdxFrontmatter({
-        source: loaded.source,
+        source:
+          bodyOverride === undefined
+            ? loaded.source
+            : replaceMarkdownBody(loaded.source, bodyOverride),
         properties: values,
       });
       const updatedAsset = await updateContent({
@@ -149,6 +164,8 @@ export const CollectionEntrySettingsDialog = ({
         content: source,
       });
       setLoaded({ asset: updatedAsset, source, properties: values });
+      setBodyOverride(undefined);
+      setReviewingGeneration(false);
       setError(undefined);
       return true;
     } catch (error) {
@@ -177,12 +194,17 @@ export const CollectionEntrySettingsDialog = ({
   const saveRef = useRef(save);
   saveRef.current = save;
   useEffect(() => {
-    if (!dirty || saving || attemptedDraft.current === draft) {
+    if (
+      reviewingGeneration ||
+      !dirty ||
+      saving ||
+      attemptedDraft.current === draft
+    ) {
       return;
     }
     const timeout = setTimeout(() => void saveRef.current(), 600);
     return () => clearTimeout(timeout);
-  }, [draft, dirty, saving]);
+  }, [draft, dirty, saving, reviewingGeneration]);
   const close = async (afterClose?: () => void) => {
     setClosing(true);
     if (await save()) {
@@ -192,6 +214,69 @@ export const CollectionEntrySettingsDialog = ({
       setDiscard(true);
     }
     setClosing(false);
+  };
+  const generateText = async () => {
+    if (loaded === undefined || permit === "view" || generating) {
+      return;
+    }
+    setGenerating(true);
+    setError(undefined);
+    try {
+      const text = (value: unknown) => (typeof value === "string" ? value : "");
+      const response = await fetch(
+        `/rest/cms/generate-text?projectId=${encodeURIComponent(asset.projectId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: text(values.title),
+            category: text(values.category),
+            tags: text(values.tags),
+            notes: bodyOverride ?? readMarkdownBody(loaded.source),
+          }),
+        }
+      );
+      const payload: unknown = await response.json().catch(() => undefined);
+      const record =
+        typeof payload === "object" && payload !== null
+          ? (payload as Record<string, unknown>)
+          : {};
+      if (response.ok === false) {
+        throw new Error(
+          typeof record.message === "string"
+            ? record.message
+            : "The text could not be generated."
+        );
+      }
+      if (
+        typeof record.body !== "string" ||
+        typeof record.seoTitle !== "string" ||
+        typeof record.seoDescription !== "string" ||
+        typeof record.excerpt !== "string"
+      ) {
+        throw new Error("The generated text was incomplete.");
+      }
+      const applied = applyGeneratedCmsFields({
+        values,
+        generated: {
+          body: record.body,
+          seoTitle: record.seoTitle,
+          seoDescription: record.seoDescription,
+          excerpt: record.excerpt,
+        },
+      });
+      setValues(applied.values);
+      setBodyOverride(applied.body);
+      setReviewingGeneration(true);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "The text could not be generated."
+      );
+    } finally {
+      setGenerating(false);
+    }
   };
   const change = (field: CollectionField, value: unknown) => {
     setValues((current) => ({
@@ -267,6 +352,33 @@ export const CollectionEntrySettingsDialog = ({
                   Repair slug to match filename
                 </Button>
               )}
+            {loaded !== undefined && (
+              <Button
+                color="neutral"
+                disabled={
+                  generating || saving || permit === "view" || uncertain.current
+                }
+                onClick={() => void generateText()}
+              >
+                {generating
+                  ? "Generating text and SEO…"
+                  : "Generate text and SEO"}
+              </Button>
+            )}
+            {reviewingGeneration && (
+              <Grid gap={1}>
+                <Text>
+                  Review the generated text, SEO title, description, and
+                  excerpt. Nothing is written until you save.
+                </Text>
+                <Button
+                  disabled={saving || permit === "view" || uncertain.current}
+                  onClick={() => void save()}
+                >
+                  Save generated text
+                </Button>
+              </Grid>
+            )}
             {saving && <Text role="status">Saving…</Text>}
             {unconfiguredIssues.length > 0 && (
               <Grid gap={2}>

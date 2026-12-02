@@ -82,6 +82,14 @@ const environment = z.object({
   VERCEL: z.string().optional(),
   VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
   VERCEL_URL: z.string().optional(),
+
+  // OpenRouter for CMS text and SEO generation. The key is never written to git.
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_MODEL: z.string().optional(),
+
+  // GitHub repository that receives the existing CLI project. No token default.
+  TARGET_GITHUB_REPO: z.string().optional(),
+  GITHUB_TOKEN: z.string().optional(),
 });
 
 const rawEnv = {
@@ -123,6 +131,10 @@ const rawEnv = {
   VERCEL: process.env.VERCEL,
   VERCEL_ENV: process.env.VERCEL_ENV,
   VERCEL_URL: process.env.VERCEL_URL,
+  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+  OPENROUTER_MODEL: process.env.OPENROUTER_MODEL,
+  TARGET_GITHUB_REPO: process.env.TARGET_GITHUB_REPO,
+  GITHUB_TOKEN: process.env.GITHUB_TOKEN,
 };
 
 const parseResult = environment.safeParse(rawEnv);

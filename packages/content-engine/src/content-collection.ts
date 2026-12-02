@@ -1297,6 +1297,72 @@ export const createDefaultCollectionConfig = () =>
             "Mark this entry so collection queries can exclude it from published lists.",
           type: "boolean",
         },
+        category: {
+          title: "Category",
+          description: "Group used by the public page and the search widget.",
+          type: "string",
+          maxLength: 80,
+        },
+        tags: {
+          title: "Tags",
+          description: "Comma-separated tags.",
+          type: "string",
+          maxLength: 300,
+        },
+        excerpt: {
+          title: "Excerpt",
+          description: "Short summary shown in lists and search.",
+          type: "string",
+          maxLength: 300,
+          "x-webstudio": { control: "textarea" },
+        },
+        coverImage: {
+          title: "Cover image",
+          description: "Image URL or asset path for the entry.",
+          type: "string",
+          maxLength: 500,
+        },
+        seoTitle: {
+          title: "SEO title",
+          description: "Title used in the document head. Falls back to Title.",
+          type: "string",
+          maxLength: 70,
+        },
+        seoDescription: {
+          title: "SEO description",
+          description: "Meta description for this entry.",
+          type: "string",
+          maxLength: 200,
+          "x-webstudio": { control: "textarea" },
+        },
+        ogImage: {
+          title: "Social image",
+          description: "Open Graph and Twitter image URL.",
+          type: "string",
+          maxLength: 500,
+        },
+        canonical: {
+          title: "Canonical path",
+          description: "Site path or absolute URL for the canonical link.",
+          type: "string",
+          maxLength: 500,
+        },
+        noIndex: {
+          title: "No index",
+          description: "Keep this published entry out of the sitemap.",
+          type: "boolean",
+        },
+        searchable: {
+          title: "Searchable",
+          description: "Include this entry in search-index.json.",
+          type: "boolean",
+        },
+        publishedAt: {
+          title: "Published at",
+          description: "Publication date, for example 2026-12-02.",
+          type: "string",
+          maxLength: 40,
+        },
       },
       additionalProperties: false,
       "x-webstudio": {
@@ -1311,7 +1377,7 @@ export const createDefaultCollectionConfig = () =>
   )}\n`;
 
 export const createDefaultCollectionTemplate = () =>
-  "---\ndraft: true\n---\n\nStart writing.\n";
+  "---\ndraft: true\nsearchable: true\nnoIndex: false\n---\n\nStart writing.\n";
 
 /** Keep existing collections readable; only configuration changes need this guarantee. */
 export const getCollectionEntryCreationError = (

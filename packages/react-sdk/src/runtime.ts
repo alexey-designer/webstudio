@@ -3,6 +3,7 @@ export * from "./variable-state";
 export { PageSettingsMeta } from "./page-settings-meta";
 export { PageSettingsTitle } from "./page-settings-title";
 export { PageSettingsCanonicalLink } from "./page-settings-canonical-link";
+export { ContentJsonLd } from "./content-json-ld";
 
 /**
  * React has issues rendering certain elements, such as errors when a <link> element has children.

@@ -145,18 +145,29 @@ export const PageSettingsMeta = ({
   );
   pageMetas.push(...pageMeta.custom);
 
-  const isTwitterCardSizeDefined = pageMeta.custom.some(
-    (meta) => meta.property === "twitter:card"
-  );
-  if (
-    (pageMeta.socialImageAssetName !== undefined ||
-      pageMeta.socialImageUrl !== undefined) &&
-    isTwitterCardSizeDefined === false
-  ) {
-    pageMetas.push({
-      property: "twitter:card",
-      content: "summary_large_image",
-    });
+  const contentOf = (property: string) =>
+    pageMetas.find((meta) => meta.property === property)?.content;
+  const addTwitter = (property: string, content: string | undefined) => {
+    if (content === undefined || content === "") {
+      return;
+    }
+    if (pageMetas.some((meta) => meta.property === property)) {
+      return;
+    }
+    pageMetas.push({ property, content });
+  };
+  const image = contentOf("og:image");
+  const twitterTitle = contentOf("og:title") ?? pageMeta.title;
+  const twitterDescription =
+    contentOf("og:description") ?? pageMeta.description;
+  if (twitterTitle || twitterDescription || image) {
+    addTwitter(
+      "twitter:card",
+      image === undefined ? "summary" : "summary_large_image"
+    );
+    addTwitter("twitter:title", twitterTitle);
+    addTwitter("twitter:description", twitterDescription);
+    addTwitter("twitter:image", image);
   }
 
   return pageMetas.map((meta, index) => <Meta key={index} {...meta} />);
