@@ -128,6 +128,11 @@ import {
 } from "@webstudio-is/protocol";
 import { createAuthConfigResources, LOCAL_AUTH_FILE } from "./auth-config";
 import { generateResponseHeadersModule } from "./response-headers";
+import {
+  buildContentPublication,
+  renderRobotsTxt,
+  renderSitemapXml,
+} from "./content-publication";
 import { LOCAL_DATA_FILE } from "./config";
 import {
   createFileIfNotExists,
@@ -1769,6 +1774,7 @@ export const createManagedFormResourceFetch = ({ request, context, projectDomain
   }
   await writeGeneratedFile(join(generatedDir, "index.css"), generatedCss);
 
+  const contentPrerenderPaths: string[] = [];
   for (const page of generatedPages) {
     const scope = createScope([
       // manually maintained list of occupied identifiers
@@ -2124,6 +2130,7 @@ export const createManagedFormResourceFetch = ({ request, context, projectDomain
       index: siteData.assetIndex,
       requireCompleteEnumeration: options.template.includes("ssg"),
     });
+    contentPrerenderPaths.push(...prerenderPaths);
     for (const { file, template } of getTemplates({
       pagePath,
       prerenderPaths,
@@ -2230,7 +2237,22 @@ export const action = async (args: Parameters<typeof pageAction>[0]) => {
     }
   }
 
-  const sitemap = getStaticSiteMapXml(pages, siteData.build.updatedAt);
+  const publishedAt = siteData.build.updatedAt.split("T")[0];
+  const publication = buildContentPublication({
+    documents: verifiedAssetIndex?.documents ?? [],
+    prerenderPaths: contentPrerenderPaths,
+  });
+  const sitemap = [
+    ...new Map(
+      [
+        ...getStaticSiteMapXml(pages, siteData.build.updatedAt),
+        ...publication.sitemap.map((entry) => ({
+          path: entry.path,
+          lastModified: entry.lastModified ?? publishedAt,
+        })),
+      ].map((entry) => [entry.path, entry])
+    ).values(),
+  ];
   await writeGeneratedFile(
     `${sitemapModule}.ts`,
     `
@@ -2241,6 +2263,29 @@ export const action = async (args: Parameters<typeof pageAction>[0]) => {
       )};
     `
   );
+  const publicDirectory = join(buildRoot, "public");
+  await createFolderIfNotExists(publicDirectory);
+  await writeFileIfChanged(
+    join(publicDirectory, "search-index.json"),
+    `${JSON.stringify(publication.searchIndex, null, 2)}\n`
+  );
+  if (isStaticBuild) {
+    const pagePaths = new Set(
+      generatedPages.map((page) => getPagePath(page.id, pages))
+    );
+    if (pagePaths.has("/sitemap.xml") === false) {
+      await writeFileIfChanged(
+        join(publicDirectory, "sitemap.xml"),
+        renderSitemapXml(sitemap)
+      );
+    }
+    if (pagePaths.has("/robots.txt") === false) {
+      await writeFileIfChanged(
+        join(publicDirectory, "robots.txt"),
+        renderRobotsTxt()
+      );
+    }
+  }
 
   // Generate assets resource file. The same deployment URLs are used above
   // when resolving MDX frontmatter into generated component bindings.

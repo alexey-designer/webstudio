@@ -588,7 +588,7 @@ describe("content collections", () => {
       field.key === "summary"
         ? {
             ...field,
-            key: "excerpt",
+            key: "lede",
             description: "A concise article summary.",
           }
         : field
@@ -598,7 +598,7 @@ describe("content collections", () => {
       serializeCollectionConfig({ config, fields })
     );
 
-    expect(serialized.properties.excerpt).toMatchObject({
+    expect(serialized.properties.lede).toMatchObject({
       description: "A concise article summary.",
       "x-webstudio": { help: "Start with a capital letter" },
     });

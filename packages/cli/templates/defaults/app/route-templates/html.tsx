@@ -35,6 +35,7 @@ import {
   PageSettingsMeta,
   PageSettingsTitle,
   PageSettingsCanonicalLink,
+  ContentJsonLd,
 } from "@webstudio-is/react-sdk/runtime";
 import {
   projectId,
@@ -413,6 +414,7 @@ const Outlet = () => {
       />
       <PageSettingsTitle>{pageMeta.title}</PageSettingsTitle>
       {pageMeta.status !== 404 && <PageSettingsCanonicalLink href={url} />}
+      <ContentJsonLd url={url} pageMeta={pageMeta} resources={resources} />
     </ReactSdkContext.Provider>
   );
 };

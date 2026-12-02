@@ -7511,7 +7511,7 @@ export const createManagedFormResourceFetch = () => {
       "utf8"
     );
     expect(sitemap).toContain('"path": "/"');
-    expect(sitemap).not.toContain('"path": "/blog/hello-world"');
+    expect(sitemap).toContain('"path": "/blog/hello-world"');
     expect(sitemap).not.toContain('"path": "/blog/draft-post"');
     await symlink(join(originalCwd, "node_modules"), "node_modules", "dir");
     await prerenderSsg();

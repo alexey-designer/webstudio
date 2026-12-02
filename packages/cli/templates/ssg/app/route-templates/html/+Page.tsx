@@ -3,6 +3,8 @@ import type { PageContext } from "vike/types";
 import {
   PageSettingsMeta,
   PageSettingsTitle,
+  PageSettingsCanonicalLink,
+  ContentJsonLd,
   ReactSdkContext,
 } from "@webstudio-is/react-sdk/runtime";
 import { BrowserCurrentUrlProvider } from "@webstudio-is/sdk-components-react";
@@ -54,6 +56,8 @@ const PageComponent = ({ data }: { data: PageContext["data"] }) => {
         assetBaseUrl={assetBaseUrl}
       />
       <PageSettingsTitle>{pageMeta.title}</PageSettingsTitle>
+      {pageMeta.status !== 404 && <PageSettingsCanonicalLink href={url} />}
+      <ContentJsonLd url={url} pageMeta={pageMeta} resources={resources} />
     </ReactSdkContext.Provider>
   );
 };
